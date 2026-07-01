@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ifBridge AI | Emergency Response & Disaster Assistant</title>
+    <meta name="description" content="AI-powered emergency response and disaster assistant providing real-time shelter updates, safe route navigation, medical triage, and SOS dispatch during floods, earthquakes, and cyclones.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Emergency Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="dark-theme">
+    <!-- Emergency Broadcast Banner -->
+    <div class="emergency-banner" id="emergencyBanner">
+        <div class="banner-content">
+            <span class="pulse-dot"></span>
+            <strong id="bannerAlertTitle">CRITICAL CYCLONE WARNING (IMD):</strong>
+            <span id="bannerAlertText">Extremely Severe Cyclonic Storm 'Amphan' landfall imminent near Sundarbans & Digha coast. Storm surge of 4-5m expected. Evacuate to Sector 1 & 4 shelters immediately.</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn btn-secondary btn-sm" id="voiceAlertBtn" onclick="app.speakAlert()" style="background:rgba(255,255,255,0.2); color:white; border:none;">
+                <i class="fa-solid fa-volume-high"></i> Listen Alert
+            </button>
+            <button class="banner-close" id="closeBannerBtn" aria-label="Close alert"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <!-- Main Navigation Header -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">ifBridge <span class="ai-badge">AI</span></span>
+                    <span class="brand-tagline">NDRF & SDMA Joint Disaster Platform • India Crisis Telemetry Hub</span>
+                </div>
+            </div>
+
+            <nav class="nav-tabs" id="navTabs">
+                <button class="tab-btn active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-line"></i> <span>Dashboard</span>
+                </button>
+                <button class="tab-btn" data-tab="map">
+                    <i class="fa-solid fa-map-location-dot"></i> <span>Interactive Map</span>
+                </button>
+                <button class="tab-btn" data-tab="shelters">
+                    <i class="fa-solid fa-house-chimney-medical"></i> <span>Shelters & ER</span>
+                </button>
+                <button class="tab-btn" data-tab="community">
+                    <i class="fa-solid fa-people-holding-hands"></i> <span>Volunteers & Reunify</span>
+                </button>
+                <button class="tab-btn" data-tab="supplies">
+                    <i class="fa-solid fa-box-tissue"></i> <span>Supplies & Guides</span>
+                </button>
+                <button class="tab-btn highlight-tab" data-tab="ai-assistant">
+                    <i class="fa-solid fa-robot"></i> <span>BridgeAI Agent</span>
+                </button>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="btn btn-sos" id="triggerSosBtn">
+                    <i class="fa-solid fa-triangle-exclamation"></i> <span>SOS BEACON</span>
+                </button>
+                <button class="mode-toggle" id="modeToggle" title="Toggle Low-Bandwidth Mode">
+                    <i class="fa-solid fa-wifi"></i> <span id="modeStatusText">Normal Mode</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- TAB 1: DASHBOARD -->
+        <section class="tab-content active" id="tab-dashboard">
+            <div class="dashboard-header">
+                <div>
+                    <h1 class="page-title">Live Crisis Situation Room</h1>
+                    <p class="page-subtitle">Real-time telemetry and resource management for active disaster zones.</p>
+                </div>
+                <div class="region-selector">
+                    <label for="disasterScenarioSelect"><i class="fa-solid fa-sliders"></i> Active Disaster Scenario:</label>
+                    <select id="disasterScenarioSelect" class="custom-select" onchange="app.changeScenario(this.value)">
+                        <option value="cyclone">Bay of Bengal Cyclone 'Amphan' (Active)</option>
+                        <option value="earthquake">Himalayan Faultline Earthquake</option>
+                        <option value="flashflood">Uttarakhand Cloudburst & Flash Floods</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Summary Stat Cards -->
+            <div class="stats-grid">
+                <div class="stat-card alert-card">
+                    <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Active Warnings</span>
+                        <span class="stat-value" id="statActiveWarnings">9 Severe Alerts</span>
+                        <span class="stat-trend negative"><i class="fa-solid fa-arrow-up"></i> High Severity</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon shelter-icon"><i class="fa-solid fa-building-user"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Open Shelters</span>
+                        <span class="stat-value" id="statOpenShelters">24 Open</span>
+                        <span class="stat-sub" id="statFreeBeds">1,850 Beds Free</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon medical-icon"><i class="fa-solid fa-hospital"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Medical ER Posts</span>
+                        <span class="stat-value" id="statMedicalPosts">14 Deployed</span>
+                        <span class="stat-sub" id="statIcuBeds">ICU Beds: 42</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon route-icon"><i class="fa-solid fa-route"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Safe Corridors</span>
+                        <span class="stat-value" id="statSafeRoutes">6 Clear / 4 Submerged</span>
+                        <span class="stat-trend positive"><i class="fa-solid fa-check"></i> Highway 4 Clear</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Split Grid -->
+            <div class="dashboard-grid">
+                <!-- Live Ticker and Feeds -->
+                <div class="dashboard-panel flex-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-bolt"></i> Live Disaster Telemetry Stream</h2>
+                        <span class="live-indicator"><span class="pulse"></span> Live Update</span>
+                    </div>
+                    <div class="feed-list" id="disasterFeedList">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Immediate Action Quick Hub -->
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-compass"></i> Immediate Action Hub</h2>
+                    </div>
+                    <div class="action-cards">
+                        <div class="action-card" onclick="app.switchTab('map')">
+                            <div class="action-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+                            <div class="action-text">
+                                <h3>Find Safe Corridors</h3>
+                                <p>Check real-time road blockages, bridge statuses, and flooded paths.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right action-arrow"></i>
+                        </div>
+                        <div class="action-card" onclick="app.switchTab('shelters')">
+                            <div class="action-icon shelter-theme"><i class="fa-solid fa-house-chimney-medical"></i></div>
+                            <div class="action-text">
+                                <h3>Nearest Evacuation Shelter</h3>
+                                <p>Check live capacity, meals, power backup, and navigation directions.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right action-arrow"></i>
+                        </div>
+                        <div class="action-card" onclick="app.switchTab('ai-assistant')">
+                            <div class="action-icon ai-theme"><i class="fa-solid fa-headset"></i></div>
+                            <div class="action-text">
+                                <h3>Ask BridgeAI Assistant</h3>
+                                <p>Get instant step-by-step guidance on water purification, first-aid, and safety.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right action-arrow"></i>
+                        </div>
+                    </div>
+
+                    <!-- Recent SOS Beacon Telemetry -->
+                    <div class="sos-telemetry-box">
+                        <div class="telemetry-header">
+                            <h3><i class="fa-solid fa-radio"></i> Community SOS Signal Stream</h3>
+                            <span class="badge badge-warning">Simulated Feed</span>
+                        </div>
+                        <div class="sos-stream" id="sosStreamList">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: INTERACTIVE MAP -->
+        <section class="tab-content" id="tab-map">
+            <div class="map-layout">
+                <!-- Map Sidebar Controls -->
+                <div class="map-sidebar">
+                    <div class="sidebar-block">
+                        <h3><i class="fa-solid fa-filter"></i> Map Layers</h3>
+                        <div class="layer-toggle-group">
+                            <label class="layer-checkbox">
+                                <input type="checkbox" id="layerShelters" checked onchange="app.toggleMapLayer('shelters', this.checked)">
+                                <span class="checkmark shelter-check"></span> Evacuation Shelters
+                            </label>
+                            <label class="layer-checkbox">
+                                <input type="checkbox" id="layerHospitals" checked onchange="app.toggleMapLayer('hospitals', this.checked)">
+                                <span class="checkmark hospital-check"></span> Hospitals & ER
+                            </label>
+                            <label class="layer-checkbox">
+                                <input type="checkbox" id="layerHazards" checked onchange="app.toggleMapLayer('hazards', this.checked)">
+                                <span class="checkmark hazard-check"></span> Danger Zones & Floods
+                            </label>
+                            <label class="layer-checkbox">
+                                <input type="checkbox" id="layerRoutes" checked onchange="app.toggleMapLayer('routes', this.checked)">
+                                <span class="checkmark route-check"></span> Safe Evacuation Corridors
+                            </label>
+                            <label class="layer-checkbox">
+                                <input type="checkbox" id="layerSos" checked onchange="app.toggleMapLayer('sos', this.checked)">
+                                <span class="checkmark sos-check"></span> Active SOS Beacon Alerts
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-block flex-block">
+                        <h3><i class="fa-solid fa-circle-info"></i> Selected Location Details</h3>
+                        <div class="location-detail-card" id="mapLocationDetail">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-hand-pointer"></i>
+                                <p>Click on any marker on the map to inspect live status, capacity, or road clearance.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Map Canvas Container -->
+                <div class="map-canvas-container">
+                    <div class="map-toolbar">
+                        <div class="map-search-bar">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="mapSearchInput" placeholder="Search sector, hospital, or route (e.g. Sector 4, Metro Hospital)...">
+                        </div>
+                        <div class="map-view-controls">
+                            <button class="btn btn-secondary btn-sm" id="resetMapViewBtn"><i class="fa-solid fa-arrows-to-dot"></i> Reset View</button>
+                        </div>
+                    </div>
+                    <!-- Visual Interactive Custom Map Canvas -->
+                    <div class="map-viewport" id="mapViewport">
+                        <svg id="svgMap" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+                            <!-- Rendered by js/map.js -->
+                        </svg>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="legend-dot shelter-dot"></span> Shelter</span>
+                            <span class="legend-item"><span class="legend-dot hospital-dot"></span> ER Hospital</span>
+                            <span class="legend-item"><span class="legend-dot hazard-dot"></span> Danger Zone</span>
+                            <span class="legend-item"><span class="legend-dot route-dot"></span> Safe Route</span>
+                            <span class="legend-item"><span class="legend-dot sos-dot"></span> Community SOS</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: SHELTERS & ER LOCATOR -->
+        <section class="tab-content" id="tab-shelters">
+            <div class="section-header">
+                <div>
+                    <h1 class="page-title">Shelters & Medical Assistance Directory</h1>
+                    <p class="page-subtitle">Find immediate shelter, available hospital beds, and emergency contact numbers.</p>
+                </div>
+                <div class="search-filter-row">
+                    <div class="input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="directorySearchInput" placeholder="Search by landmark, area, or facility name..." oninput="app.filterDirectory()">
+                    </div>
+                    <select id="directoryTypeFilter" class="custom-select" onchange="app.filterDirectory()">
+                        <option value="all">All Facilities</option>
+                        <option value="shelter">Evacuation Shelters Only</option>
+                        <option value="hospital">Hospitals & ER Only</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Directory Cards Grid -->
+            <div class="directory-grid" id="directoryGrid">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- TAB 4: VOLUNTEERS & MISSING PERSONS REUNIFY (NEW FEATURE) -->
+        <section class="tab-content" id="tab-community">
+            <div class="section-header">
+                <div>
+                    <h1 class="page-title">Community Response & Reunification Hub</h1>
+                    <p class="page-subtitle">Connect with volunteer equipment providers and locate missing family members in shelters.</p>
+                </div>
+            </div>
+
+            <div class="supplies-layout">
+                <!-- Volunteer Resource Sharing -->
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-hand-holding-hand"></i> Community Volunteer Resources</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="app.promptAddVolunteer()"><i class="fa-solid fa-plus"></i> Offer Equipment</button>
+                    </div>
+                    <p class="panel-desc">Community members offering emergency transport, boats, generators, and equipment.</p>
+                    <div class="feed-list" id="volunteerList">
+                        <!-- Dynamic list -->
+                    </div>
+                </div>
+
+                <!-- Missing Persons Reunification Board -->
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-magnifying-glass-location"></i> Family Reunification Bulletin</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="app.promptReportMissing()"><i class="fa-solid fa-user-plus"></i> Report Missing</button>
+                    </div>
+                    <p class="panel-desc">Search verified sightings recorded by shelter intake officers.</p>
+                    <div class="feed-list" id="missingPersonsList">
+                        <!-- Dynamic list -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: SUPPLIES & GUIDES -->
+        <section class="tab-content" id="tab-supplies">
+            <div class="section-header">
+                <div>
+                    <h1 class="page-title">Emergency Preparedness & Supply Kit</h1>
+                    <p class="page-subtitle">Interactive survival checklists and offline-ready emergency guidelines.</p>
+                </div>
+            </div>
+
+            <div class="supplies-layout">
+                <!-- Interactive Checklist -->
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-clipboard-check"></i> Essential Disaster Survival Kit</h2>
+                        <span class="progress-badge" id="checklistProgress">0/8 Packed</span>
+                    </div>
+                    <p class="panel-desc">Check off items as you secure them. This checklist is stored locally on your device for offline reference.</p>
+
+                    <div class="checklist-container" id="survivalChecklist">
+                        <!-- Dynamic Checkbox List -->
+                    </div>
+                </div>
+
+                <!-- Emergency Protocol Guides -->
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-book-medical"></i> Quick Disaster Action Protocols</h2>
+                    </div>
+                    <div class="protocol-accordion" id="protocolAccordion">
+                        <div class="accordion-item active">
+                            <button class="accordion-header" onclick="app.toggleAccordion(this)">
+                                <span><i class="fa-solid fa-water"></i> Flood Safety & Evacuation</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-body">
+                                <ul>
+                                    <li><strong>Never walk or drive through moving floodwater.</strong> Just 6 inches of moving water can knock you down, and 2 feet can sweep cars away.</li>
+                                    <li>Turn off main power switches and gas valves before evacuating if safe to do so.</li>
+                                    <li>Move to higher ground immediately. Avoid basements and low ground rooms.</li>
+                                    <li>Drink only bottled or boiled water. Floodwaters are highly contaminated.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <button class="accordion-header" onclick="app.toggleAccordion(this)">
+                                <span><i class="fa-solid fa-house-crack"></i> Earthquake Drop, Cover, Hold</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-body">
+                                <ul>
+                                    <li><strong>DROP:</strong> Drop onto your hands and knees so the earthquake doesn't knock you down.</li>
+                                    <li><strong>COVER:</strong> Cover your head and neck under a sturdy table or desk.</li>
+                                    <li><strong>HOLD ON:</strong> Hold on to your shelter until shaking stops.</li>
+                                    <li>Stay away from windows, glass, heavy furniture, and exterior walls.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <button class="accordion-header" onclick="app.toggleAccordion(this)">
+                                <span><i class="fa-solid fa-wind"></i> Cyclone & Severe Storm Survival</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-body">
+                                <ul>
+                                    <li>Secure windows with shutters or wooden boards. Stay indoors away from windows.</li>
+                                    <li>Beware of the "Eye of the Cyclone"—calm weather is temporary; extreme winds will resume from the opposite direction.</li>
+                                    <li>Keep emergency battery-powered lights and radios ready. Avoid open flames.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: AI DISASTER ASSISTANT -->
+        <section class="tab-content" id="tab-ai-assistant">
+            <div class="ai-chat-container">
+                <div class="chat-sidebar">
+                    <div class="assistant-profile">
+                        <div class="assistant-avatar">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <h3>BridgeAI Agent</h3>
+                        <span class="status-online"><span class="pulse"></span> Active Autonomous Dispatch Engine</span>
+                        <p class="assistant-bio">Trained on international disaster protocols (W.H.O, Red Cross, FEMA). Ask anything about survival, triage, or route updates.</p>
+                    </div>
+
+                    <div class="suggested-queries">
+                        <h4><i class="fa-solid fa-lightbulb"></i> Common Emergency Prompts</h4>
+                        <button class="prompt-btn" onclick="aiAgent.sendPreset('How do I purify contaminated flood water at home?')">
+                            <i class="fa-solid fa-droplet"></i> How to purify flood water?
+                        </button>
+                        <button class="prompt-btn" onclick="aiAgent.sendPreset('What to do for severe bleeding before an ambulance arrives?')">
+                            <i class="fa-solid fa-kit-medical"></i> First aid for severe bleeding
+                        </button>
+                        <button class="prompt-btn" onclick="aiAgent.sendPreset('Where is the nearest shelter with available beds?')">
+                            <i class="fa-solid fa-bed"></i> Find nearest open shelter
+                        </button>
+                        <button class="prompt-btn" onclick="aiAgent.sendPreset('How to prepare an emergency evacuation bag?')">
+                            <i class="fa-solid fa-bag-shopping"></i> Evacuation bag checklist
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-main">
+                    <div class="chat-header">
+                        <div class="chat-title">
+                            <h2>Emergency Triage & Consultation</h2>
+                            <span class="model-badge"><i class="fa-solid fa-microchip"></i> BridgeAI Response Matrix v2.4</span>
+                        </div>
+                        <div class="chat-controls">
+                            <button class="btn btn-secondary btn-sm" id="clearChatBtn" onclick="aiAgent.clearHistory()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Chat Message Stream -->
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message system-message">
+                            <div class="message-content">
+                                <i class="fa-solid fa-shield-cat"></i>
+                                <div>
+                                    <strong>BridgeAI Emergency Assistant Active.</strong>
+                                    <p>I am ready to assist you with immediate crisis navigation, medical first aid steps, or shelter availability. Type your question below or pick a quick prompt.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input Bar -->
+                    <div class="chat-input-area">
+                        <form id="chatForm" onsubmit="aiAgent.handleSubmit(event)">
+                            <div class="input-wrapper">
+                                <textarea id="chatInput" placeholder="Ask BridgeAI about safety, first aid, shelters, or road clearance..." rows="1" onkeydown="aiAgent.handleKeyDown(event)"></textarea>
+                                <button type="submit" class="btn btn-primary send-btn" id="sendMsgBtn">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </form>
+                        <div class="chat-disclaimer">
+                            <i class="fa-solid fa-circle-exclamation"></i> For extreme life-threatening emergencies, also use the red SOS Beacon above to alert local dispatchers.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- SOS Beacon Modal -->
+    <div class="modal-backdrop" id="sosModal">
+        <div class="modal-card">
+            <div class="modal-header sos-modal-header">
+                <h2><i class="fa-solid fa-triangle-exclamation"></i> TRANSMIT EMERGENCY SOS BEACON</h2>
+                <button class="modal-close" onclick="app.closeSosModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="sosForm" onsubmit="app.handleSosSubmit(event)">
+                <div class="modal-body">
+                    <div class="sos-notice">
+                        <i class="fa-solid fa-satellite-dish"></i>
+                        <p>Your signal will broadcast mock GPS telemetry to local rescue coordinators and update the community crisis map in real time.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sosName">Full Name / Group Lead</label>
+                        <input type="text" id="sosName" class="form-control" placeholder="e.g., Sarah Jenkins (Group of 3)" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sosEmergencyType">Emergency Type</label>
+                            <select id="sosEmergencyType" class="form-control" required>
+                                <option value="Medical Emergency">Medical Assistance Needed</option>
+                                <option value="Trapped / Evacuation Needed">Trapped / Evacuation Needed</option>
+                                <option value="Food & Water Shortage">Food & Clean Water Shortage</option>
+                                <option value="Infrastructure Hazard">Structural Collapse / Fire</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="sosUrgency">Urgency Level</label>
+                            <select id="sosUrgency" class="form-control" required>
+                                <option value="CRITICAL">CRITICAL (Life Threatening)</option>
+                                <option value="HIGH">HIGH (Requires Immediate Assistance)</option>
+                                <option value="MEDIUM">MEDIUM (Stable / Need Supplies)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sosLocation">Current Location / Landmark</label>
+                        <div class="input-with-action">
+                            <input type="text" id="sosLocation" class="form-control" placeholder="e.g., Near Sector 4 Bridge, Rooftop of Blue Building" required>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="app.getMockGpsLocation()"><i class="fa-solid fa-crosshairs"></i> Auto GPS</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sosContact">Contact Phone / Radio Frequency</label>
+                        <input type="text" id="sosContact" class="form-control" placeholder="e.g., +1 555-0192 or VHF Ch 16" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sosDetails">Additional Situation Details</label>
+                        <textarea id="sosDetails" class="form-control" rows="2" placeholder="Describe any injuries, elderly or children present, flood level..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeSosModal()">Cancel</button>
+                    <button type="submit" class="btn btn-sos btn-block"><i class="fa-solid fa-satellite"></i> BROADCAST BEACON</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/ai-agent.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
